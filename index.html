@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Youseef Hussien | Bug Bounty Hunter &amp; Penetration Tester</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #030708;
+      --surface: rgba(10, 18, 22, 0.9);
+      --surface-2: #0e1a20;
+      --text: #e2f5ec;
+      --muted: #7f9c92;
+      --neon: #00ff88;
+      --cyan: #00d4ff;
+      --danger: #ff3b5c;
+      --border: rgba(0, 255, 136, 0.22);
+      --glow: 0 0 25px rgba(0, 255, 136, 0.16);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    /* Matrix Rain Canvas */
+    #matrixCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    /* Subtle Scanlines Overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 255, 136, 0.02) 4px
+      );
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(3, 7, 8, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 14px;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.02rem;
+      color: var(--neon);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .blink-cursor {
+      display: inline-block;
+      width: 9px;
+      height: 18px;
+      background: var(--neon);
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--neon);
+      text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-neon {
+      background: var(--neon);
+      color: #02120a;
+      border: none;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+    }
+
+    .btn-neon:hover {
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.55);
+    }
+
+    .btn-term {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-term:hover {
+      border-color: var(--neon);
+      color: var(--neon);
+    }
+
+    /* Terminal Window Hero */
+    .hero {
+      padding: 46px 0 30px;
+    }
+
+    .terminal-window {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--glow);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      background: #081216;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .dot-r { background: #ff5f56; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #27c93f; }
+
+    .hero-body {
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1.45fr 0.75fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .prompt-line {
+      color: var(--neon);
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 4vw, 2.9rem);
+      line-height: 1.15;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .role-typer {
+      font-size: 1.05rem;
+      color: var(--cyan);
+      min-height: 28px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .hero-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 22px;
+      max-width: 650px;
+    }
+
+    .hero-desc strong {
+      color: var(--text);
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .stat-box strong {
+      color: var(--neon);
+    }
+
+    /* Profile Card */
+    .profile-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cyber-avatar {
+      position: relative;
+      width: 220px;
+      height: 240px;
+      border-radius: 18px;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--neon), var(--cyan), var(--neon));
+      background-size: 200% 200%;
+      animation: borderFlow 4s linear infinite;
+      box-shadow: var(--glow);
+    }
+
+    @keyframes borderFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .cyber-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 15px;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    /* Sections & Reveal */
+    section {
+      padding: 36px 0;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sec-head {
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sec-tag {
+      color: var(--neon);
+      font-size: 0.8rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .sec-head h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.65rem;
+      color: #fff;
+    }
+
+    /* Filter Tabs */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      border-color: var(--neon);
+      color: var(--neon);
+      background: rgba(0, 255, 136, 0.08);
+    }
+
+    /* Projects Grid */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .proj-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .proj-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--neon);
+      box-shadow: var(--glow);
+    }
+
+    .proj-card.featured {
+      grid-column: 1 / -1;
+    }
+
+    .media-box {
+      background: #060e12;
+      border-bottom: 1px solid var(--border);
+      min-height: 210px;
+      max-height: 270px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .media-box img {
+      max-width: 100%;
+      max-height: 240px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      cursor: zoom-in;
+      transition: transform 0.3s ease;
+    }
+
+    .media-box img:hover {
+      transform: scale(1.03);
+    }
+
+    .slot-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px;
+    }
+
+    .slot-placeholder code {
+      color: var(--neon);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 7px;
+    }
+
+    .proj-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .proj-type {
+      font-size: 0.75rem;
+      color: var(--cyan);
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 7px;
+      width: fit-content;
+    }
+
+    .proj-body h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      color: #fff;
+    }
+
+    .proj-body p {
+      color: var(--muted);
+      font-size: 0.89rem;
+    }
+
+    .tech-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .tech-pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Interactive AES-256-GCM / Attack Simulator inside SecureLink */
+    .sim-box {
+      background: #050b0e;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 8px;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sim-log {
+      font-size: 0.8rem;
+      background: #020507;
+      border: 1px solid rgba(0, 255, 136, 0.16);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--neon);
+      min-height: 68px;
+      white-space: pre-line;
+    }
+
+    /* Bug Bounty & CTF Section */
+    .bounty-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .bounty-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .bounty-card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.18rem;
+      margin-bottom: 10px;
+      color: var(--neon);
+    }
+
+    .bounty-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .bounty-list li::before {
+      content: '>_ ';
+      color: var(--neon);
+      font-weight: 700;
+    }
+
+    /* Courses & Certifications */
+    .courses-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .course-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      color: var(--text);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .course-badge:hover {
+      border-color: var(--neon);
+      transform: translateY(-2px);
+      color: var(--neon);
+    }
+
+    .certs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .cert-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 16px;
+      align-items: center;
+      transition: border-color 0.3s ease;
+    }
+
+    .cert-item:hover {
+      border-color: var(--neon);
+    }
+
+    .cert-item img {
+      width: 100%;
+      max-height: 130px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #071014;
+      padding: 6px;
+      cursor: zoom-in;
+    }
+
+    .cert-item h4 {
+      font-size: 0.98rem;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .cert-item p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Contact Footer */
+    .contact-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 28px 20px 44px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 8, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-panel {
+      max-width: 900px;
+      width: 100%;
+      background: #091317;
+      border: 1px solid var(--neon);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .lightbox-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--neon);
+    }
+
+    .lightbox-panel img {
+      max-width: 100%;
+      max-height: 76vh;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    @media (max-width: 880px) {
+      .hero-body,
+      .projects-grid,
+      .bounty-grid,
+      .certs-grid,
+      .cert-item,
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrixCanvas"></canvas>
+
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span>root@youseef:~$</span>
+        <span class="blink-cursor"></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#projects">/projects</a>
+        <a href="#bugbounty">/bug-bounty</a>
+        <a href="#certifications">/certs</a>
+        <a href="#contact">/contact</a>
+      </nav>
+      <div style="display: flex; gap: 10px;">
+        <a href="https://github.com/yousef572" target="_blank" rel="noopener" class="btn btn-term">GitHub</a>
+        <button class="btn btn-neon" onclick="window.print()" type="button">Export PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Terminal -->
+    <section class="hero">
+      <div class="container">
+        <div class="terminal-window reveal show">
+          <div class="terminal-bar">
+            <div class="dots">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span>youseef@innovation-univ — bash — 110x38</span>
+            <span style="color: var(--neon);">[STATUS: ACTIVE]</span>
+          </div>
+
+          <div class="hero-body">
+            <div>
+              <div class="prompt-line">$ whoami --full</div>
+              <h1>Youseef Hussien Mohammed</h1>
+              <div class="role-typer" id="roleTyper"></div>
+              <p class="hero-desc">
+                Computer Science student at <strong>Innovation University</strong> specializing in
+                <strong>Penetration Testing</strong>, <strong>Bug Bounty Hunting</strong>,
+                <strong>Authenticated Embedded Encryption (AES-256-GCM)</strong>, and
+                <strong>Network Security</strong>.
+              </p>
+
+              <div class="hero-cta">
+                <a href="#projects" class="btn btn-neon">./explore_projects.sh</a>
+                <a href="https://www.linkedin.com/in/youseef-belal-069723258/" target="_blank" rel="noopener" class="btn btn-term">LinkedIn</a>
+                <a href="https://github.com/yousef572" target="_blank" rel="noopener" class="btn btn-term">GitHub</a>
+              </div>
+
+              <div class="status-grid">
+                <div class="stat-box">
+                  <span>UNIVERSITY</span>
+                  <strong>Innovation Univ (CS)</strong>
+                </div>
+                <div class="stat-box">
+                  <span>PLATFORMS</span>
+                  <strong>HackerOne &amp; Bugcrowd</strong>
+                </div>
+                <div class="stat-box">
+                  <span>DIRECT LINE</span>
+                  <strong>+20 1032552140</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-frame">
+              <div class="cyber-avatar">
+                <img
+                  src="p2.jpeg"
+                  alt="Youseef Hussien Mohammed"
+                  onclick="openLightbox(this.src, 'Youseef Hussien Mohammed — Security Researcher')"
+                />
+              </div>
+              <span style="font-size: 0.8rem; color: var(--neon);">[ID: YOUSEEF_BELAL]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section id="projects">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div>
+            <span class="sec-tag">// 01. DEPLOYED SYSTEMS &amp; BUILDS</span>
+            <h2>Security &amp; Engineering Projects</h2>
+          </div>
+          <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all" type="button">All (4)</button>
+            <button class="filter-btn" data-filter="security" type="button">Cybersecurity</button>
+            <button class="filter-btn" data-filter="embedded" type="button">Embedded / IoT</button>
+            <button class="filter-btn" data-filter="software" type="button">C++ / GUI</button>
+          </div>
+        </div>
+
+        <div class="projects-grid">
+          <!-- Featured Project: SecureLink -->
+          <article class="proj-card featured reveal" data-category="security embedded">
+            <div class="media-box">
+              <img
+                src="pr.jpeg"
+                alt="SecureLink ESP32 & Python Relay AES-256-GCM System"
+                onclick="openLightbox(this.src, 'SecureLink — Dual ESP32 + Python Relay with AES-256-GCM')"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="slot-placeholder" style="display: none;">
+                <strong>SecureLink Hardware Setup Image</strong>
+                <code>securelink.jpg</code>
+              </div>
+            </div>
+
+            <div class="proj-body">
+              <span class="proj-type">FEATURED • OFFENSIVE &amp; DEFENSIVE HARDWARE SECURITY</span>
+              <h3>SecureLink: Authenticated Wireless Communication (ESP32 + Python Relay)</h3>
+              <p>
+                Engineered a two-node secure wireless communication system built with <strong>ESP32 microcontrollers</strong>,
+                keypad input, OLED displays, and a <strong>Python Relay Server</strong>. Secured packets using
+                <strong>AES-256-GCM authenticated encryption</strong> and actively tested resilience against
+                <strong>Replay Attacks</strong> and <strong>Man-in-the-Middle (MITM)</strong> tampering.
+              </p>
+
+              <!-- Interactive Packet Security Simulator -->
+              <div class="sim-box">
+                <div style="font-size: 0.78rem; color: var(--cyan); margin-bottom: 8px;">
+                  [INTERACTIVE DEMO] Test SecureLink Packet Verification Engine:
+                </div>
+                <div class="sim-controls">
+                  <button class="btn btn-neon" style="padding: 6px 12px; font-size: 0.78rem;" type="button" onclick="simulatePacket('valid')">
+                    Send Valid AES-256-GCM Packet
+                  </button>
+                  <button class="btn btn-term" style="padding: 6px 12px; font-size: 0.78rem;" type="button" onclick="simulatePacket('replay')">
+                    Simulate Replay Attack
+                  </button>
+                  <button class="btn btn-term" style="padding: 6px 12px; font-size: 0.78rem;" type="button" onclick="simulatePacket('mitm')">
+                    Simulate MITM Tampering
+                  </button>
+                </div>
+                <div class="sim-log" id="simLog">[READY] Waiting for packet transmission test...</div>
+              </div>
+
+              <div class="tech-row">
+                <span class="tech-pill">ESP32</span>
+                <span class="tech-pill">Python Relay</span>
+                <span class="tech-pill">AES-256-GCM</span>
+                <span class="tech-pill">Replay Attack Defense</span>
+                <span class="tech-pill">MITM Integrity Check</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 2: Banking System GUI -->
+          <article class="proj-card reveal" data-category="software">
+            <div class="media-box">
+              <img
+                src="bankingsystem.png"
+                alt="Banking System with GUI using C++ and Qt"
+                onclick="openLightbox(this.src, 'Banking System with GUI (C++ & Qt)')"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="slot-placeholder" style="display: none;">
+                <strong>Banking System GUI Image Slot</strong>
+                <code>banking-gui.jpg</code>
+              </div>
+            </div>
+
+            <div class="proj-body">
+              <span class="proj-type">DESKTOP SOFTWARE ENGINEERING</span>
+              <h3>Banking System with GUI (C++ &amp; Qt)</h3>
+              <p>
+                Developed a full-featured desktop banking management application with an interactive graphical
+                user interface using <strong>C++</strong> and the <strong>Qt Framework</strong>, supporting account
+                management, balance tracking, and transaction workflows.
+              </p>
+              <div class="tech-row">
+                <span class="tech-pill">C++</span>
+                <span class="tech-pill">Qt GUI Framework</span>
+                <span class="tech-pill">Financial Logic</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 3: Gesture Robot Car -->
+          <article class="proj-card reveal" data-category="embedded">
+            <div class="media-box">
+              <img
+                src="ge.png"
+                alt="Gesture Robot Car"
+                onclick="openLightbox(this.src, 'Gesture-Controlled Robot Car')"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="slot-placeholder" style="display: none;">
+                <strong>Optional Image Slot: Gesture Robot Car</strong>
+                <code>gesture-car.jpg</code>
+              </div>
+            </div>
+
+            <div class="proj-body">
+              <span class="proj-type">ROBOTICS &amp; SENSOR CONTROL</span>
+              <h3>Gesture-Controlled Robot Car</h3>
+              <p>
+                Built an embedded robotic vehicle controlled wirelessly via hand gesture recognition,
+                translating tilt and motion sensor data into real-time motor navigation commands.
+              </p>
+              <div class="tech-row">
+                <span class="tech-pill">Microcontrollers</span>
+                <span class="tech-pill">Gesture Sensing</span>
+                <span class="tech-pill">Motor Control</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Project 4: Smart Blind Assistant -->
+          <article class="proj-card reveal" data-category="embedded">
+            <div class="media-box">
+              <img
+                src="Smart-Blind-Stick.jpg"
+                alt="Smart Blind Assistant"
+                onclick="openLightbox(this.src, 'Smart Blind Assistant')"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="slot-placeholder" style="display: none;">
+                <strong>Optional Image Slot: Smart Blind Assistant</strong>
+                <code>smart-blind.jpg</code>
+              </div>
+            </div>
+
+            <div class="proj-body">
+              <span class="proj-type">ASSISTIVE HARDWARE SYSTEM</span>
+              <h3>Smart Blind Assistant</h3>
+              <p>
+                Designed a wearable obstacle-detection assistive device using ultrasonic distance sensing
+                and immediate audio/haptic feedback to help visually impaired users navigate safely.
+              </p>
+              <div class="tech-row">
+                <span class="tech-pill">Ultrasonic Sensors</span>
+                <span class="tech-pill">Real-Time Alerts</span>
+                <span class="tech-pill">Embedded C/C++</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bug Bounty & CTF Section -->
+    <section id="bugbounty">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div>
+            <span class="sec-tag">// 02. OFFENSIVE SECURITY &amp; RECON</span>
+            <h2>Bug Bounty Hunting &amp; CTF Practice</h2>
+          </div>
+        </div>
+
+        <div class="bounty-grid reveal">
+          <div class="bounty-card">
+            <h3>Active Target Reconnaissance</h3>
+            <ul class="bounty-list">
+              <li>Hunting across public bug bounty programs on <strong>HackerOne</strong> and <strong>Bugcrowd</strong>.</li>
+              <li>Focused reconnaissance and web vulnerability testing on programs including <strong>Yahoo</strong> and <strong>Shopify</strong>.</li>
+              <li>Applying <strong>OWASP Top 10</strong> methodologies (XSS, IDOR, Auth Bypass, Misconfigurations) during manual testing.</li>
+            </ul>
+          </div>
+
+          <div class="bounty-card">
+            <h3>Continuous Learning &amp; CTF Workflow</h3>
+            <ul class="bounty-list">
+              <li>Regularly solving <strong>Capture The Flag (CTF)</strong> challenges to sharpen exploitation and privilege escalation skills.</li>
+              <li>Studying disclosed security <strong>Write-ups</strong> continuously to stay updated on real-world attack vectors.</li>
+              <li>Building strong offensive &amp; defensive foundations before landing the first valid bounty report.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Courses & Certifications -->
+    <section id="certifications">
+      <div class="container">
+        <div class="sec-head reveal">
+          <div>
+            <span class="sec-tag">// 03. TRAINING &amp; VERIFIED CREDENTIALS</span>
+            <h2>Courses &amp; Certifications</h2>
+          </div>
+        </div>
+
+        <div class="courses-wrap reveal">
+          <div class="course-badge">CCNA</div>
+          <div class="course-badge">CCNP Security</div>
+          <div class="course-badge">OSCP Fundamentals</div>
+          <div class="course-badge">CompTIA Linux+</div>
+          <div class="course-badge">MCSA</div>
+          <div class="course-badge">Network Security</div>
+          <div class="course-badge">OWASP Top 10</div>
+          <div class="course-badge">Cisco Computer Hardware Basics</div>
+        </div>
+
+        <div class="certs-grid reveal">
+          <div class="cert-item">
+            <img
+              src="cr.png"
+              alt="Certified Pentesting Expert Certificate"
+              onclick="openLightbox(this.src, 'Certified Pentesting Expert — Global Tech Council')"
+            />
+            <div>
+              <h4>Certified Pentesting Expert™</h4>
+              <p>Global Tech Council • Issued April 25, 2023 • ID: 10726849</p>
+            </div>
+          </div>
+
+          <div class="cert-item">
+            <img
+              src="n.jpeg"
+              alt="Networkat Certified Networking Practitioner"
+              onclick="openLightbox(this.src, 'Networkat Certified Networking Practitioner (R&S)')"
+            />
+            <div>
+              <h4>Certified Networking Practitioner (R&amp;S)</h4>
+              <p>Networkat • Issued Oct 28, 2022 • ID: NETKAT2499</p>
+            </div>
+          </div>
+
+          <div class="cert-item">
+            <img
+              src="hc.png"
+              alt="PHP Course Certificate"
+              onclick="openLightbox(this.src, 'Sololearn — PHP Course Certificate')"
+            />
+            <div>
+              <h4>Cisco Computer Hardware Basics Certificate</h4>
+              
+            </div>
+          </div>
+
+          <div class="cert-item">
+            <img
+              src="html.jpg"
+              alt="HTML Course Certificate"
+              onclick="openLightbox(this.src, 'Sololearn — HTML Course Certificate')"
+            />
+            <div>
+              <h4>HTML Fundamentals Certificate</h4>
+              <p>Sololearn • Completed by Youseef Belal</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact">
+      <div class="container">
+        <div class="contact-box reveal">
+          <div>
+            <span class="sec-tag">// 04. ESTABLISH CONNECTION</span>
+            <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 1.35rem; color: #fff; margin-bottom: 4px;">
+              Youseef Hussien Mohammed
+            </h3>
+            <p style="color: var(--muted); font-size: 0.88rem;">
+              CS Student @ Innovation University • Phone / WhatsApp: <strong style="color: var(--neon);">01032552140</strong>
+            </p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <a href="tel:+201032552140" class="btn btn-term">Call 01032552140</a>
+            <a href="https://github.com/yousef572" target="_blank" rel="noopener" class="btn btn-term">GitHub</a>
+            <a href="https://www.linkedin.com/in/youseef-belal-069723258/" target="_blank" rel="noopener" class="btn btn-neon">LinkedIn</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      [EOF] © 2026 Youseef Hussien Mohammed — Penetration Tester &amp; Bug Bounty Hunter
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" onclick="if(event.target.id==='lightbox') closeLightbox()">
+    <div class="lightbox-panel">
+      <div class="lightbox-top">
+        <strong id="lightboxTitle">Preview</strong>
+        <button class="btn btn-term" type="button" onclick="closeLightbox()">[ESC] Close</button>
+      </div>
+      <img id="lightboxImg" src="" alt="Full preview" />
+    </div>
+  </div>
+
+  <script>
+    // 1. Matrix Rain Background Animation
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&*@';
+    const fontSize = 14;
+    let columns = Math.floor(canvas.width / fontSize);
+    let drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(3, 7, 8, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00ff88';
+      ctx.font = fontSize + 'px JetBrains Mono';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 45);
+
+    // 2. Typing Effect for Security Roles
+    const roles = [
+      'Bug Bounty Hunter (HackerOne & Bugcrowd)',
+      'Penetration Tester & Network Security Enthusiast',
+      'Embedded Security Developer (ESP32 / AES-256-GCM)',
+      'CS Student @ Innovation University'
+    ];
+    let roleIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    const typerEl = document.getElementById('roleTyper');
+
+    function typeLoop() {
+      const current = roles[roleIdx];
+      if (!deleting) {
+        typerEl.textContent = '> ' + current.slice(0, ++charIdx);
+        if (charIdx === current.length) {
+          deleting = true;
+          setTimeout(typeLoop, 1800);
+          return;
+        }
+      } else {
+        typerEl.textContent = '> ' + current.slice(0, --charIdx);
+        if (charIdx === 0) {
+          deleting = false;
+          roleIdx = (roleIdx + 1) % roles.length;
+        }
+      }
+      setTimeout(typeLoop, deleting ? 32 : 55);
+    }
+    typeLoop();
+
+    // 3. Interactive SecureLink Packet Simulator
+    let lastNonce = 1042;
+    function simulatePacket(mode) {
+      const log = document.getElementById('simLog');
+      if (mode === 'valid') {
+        lastNonce++;
+        log.style.color = '#00ff88';
+        log.textContent =
+          `[TX -> RELAY -> RX] Nonce: #${lastNonce} | Cipher: AES-256-GCM\n` +
+          `[AUTH TAG] Verified (128-bit GCM Tag Match) -> STATUS: 200 OK (Message Delivered)`;
+      } else if (mode === 'replay') {
+        log.style.color = '#ff3b5c';
+        log.textContent =
+          `[ALERT: REPLAY DETECTED] Re-transmitted Nonce: #${lastNonce} <= Last Accepted Nonce!\n` +
+          `[ACTION] Packet Dropped by ESP32 Receiver -> Replay Attack Blocked.`;
+      } else if (mode === 'mitm') {
+        log.style.color = '#ff3b5c';
+        log.textContent =
+          `[ALERT: MITM TAMPERING] Ciphertext byte modified in transit over Wi-Fi!\n` +
+          `[ACTION] GCM Authentication Tag Mismatch -> Payload Rejected Immediately.`;
+      }
+    }
+
+    // 4. Category Filter for Projects
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const projCards = document.querySelectorAll('.proj-card');
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+
+        projCards.forEach((card) => {
+          const cats = card.dataset.category || '';
+          if (filter === 'all' || cats.includes(filter)) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+
+    // 5. Scroll Reveal Animation
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('show');
+        });
+      },
+      { threshold: 0.1 }
+    );
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // 6. Lightbox
+    function openLightbox(src, title) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxTitle').textContent = title;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+  </script>
+</body>
+</html>
